@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import {responseSchema} from './local-schemas.mjs';
-export const localMode=()=>['ollama','local-worker'].includes(process.env.AI_PROVIDER);
+// Free local AI is the default. Paid OpenAI runs only when AI_PROVIDER=openai is set on purpose.
+export const aiProvider=()=>{const p=process.env.AI_PROVIDER;if(['ollama','local-worker','openai'].includes(p))return p;return process.env.APP_URL?'local-worker':'ollama';};
+export const localMode=()=>aiProvider()!=='openai';
 export const localModel=()=>process.env.OLLAMA_MODEL||'qwen3:4b';
 export const workerToken=()=>process.env.CRON_SECRET?crypto.createHmac('sha256',process.env.CRON_SECRET).update('orbit-local-inference-worker-v1').digest('hex'):'';
 export function workerAuthorized(value){const expected=workerToken();return Boolean(expected)&&crypto.timingSafeEqual(crypto.createHash('sha256').update(value||'').digest(),crypto.createHash('sha256').update('Bearer '+expected).digest());}
@@ -16,7 +18,7 @@ export function createBroker({timeout=600000,now=Date.now}={}){
  };
 }
 export const broker=createBroker();
-export const localReady=()=>process.env.AI_PROVIDER==='ollama'||(process.env.AI_PROVIDER==='local-worker'&&broker.status().online);
+export const localReady=()=>aiProvider()==='ollama'||(aiProvider()==='local-worker'&&broker.status().online);
 export function compactData(data){let budget=42000;function visit(v){if(typeof v==='string'){const n=Math.min(5000,budget),out=v.slice(0,n);budget-=out.length;return out+(out.length<v.length?' [truncated]':'');}if(Array.isArray(v))return v.slice(0,35).map(visit);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,visit(x)]));return v;}return visit(data);}
 export async function ollamaInfer({instructions,task,data},{base='http://127.0.0.1:11434',model=localModel(),fetcher=fetch}={}){
  const url=new URL(base);if(url.protocol!=='http:'||!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Ollama must use a loopback-only address.');

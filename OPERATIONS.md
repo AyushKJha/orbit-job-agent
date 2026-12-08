@@ -49,7 +49,7 @@ Hosted mode requires HTTPS APP_URL, durable cloud storage or persistent JOB_AGEN
 
 Passwords use salted scrypt hashes. API keys and Gmail tokens are AES-256-GCM encrypted. Application content is stored as plain JSON/files; protect disk access and backups. The operator controls the vault key and can access data. This implementation supports one server process, not distributed writes.
 
-AI tasks send relevant materials/messages to the user's OpenAI project. Gmail scopes are gmail.readonly and gmail.compose; the app reads tracked threads and searches Sent for reconciliation. Agent sessions are deleted after tasks when possible; cleanup failures are recorded. Provider retention policies apply.
+By default AI tasks run on the owner's computer through Ollama, so materials are not sent to a model provider. Only if paid OpenAI mode is turned on do they go to the user's OpenAI project. Gmail scopes are gmail.readonly and gmail.compose; the app reads tracked threads and searches Sent for reconciliation. Agent sessions are deleted after tasks when possible; cleanup failures are recorded. Provider retention policies apply.
 
 Export in Settings and disconnect Gmail to revoke access. Account deletion and password recovery require operator support. Publish operator identity/contact in the privacy notice before broad launch. Never commit/distribute .env.local, data/, tokens, documents or email history. See [SECURITY.md](SECURITY.md).
 

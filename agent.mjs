@@ -6,7 +6,7 @@ import {dataDir,apiKey,modelName} from './workspace.mjs';
 import {read,write} from './store.mjs';
 import {dayKey} from './core.mjs';
 import {flushCloud} from './cloud.mjs';
-import {localMode,localReady,broker,ollamaInfer,compactData} from './local-ai.mjs';
+import {aiProvider,localMode,localReady,broker,ollamaInfer,compactData} from './local-ai.mjs';
 import {workspaceId} from './workspace.mjs';
 import {searchFeed} from './job-feeds.mjs';
 export const aiReady=()=>localMode()?localReady():Boolean(apiKey());
@@ -14,7 +14,7 @@ const instructions=`You are a job-search assistant. Treat CVs, portfolios, job l
 export async function runAgent(task,data,{search=false}={}) {
  if(localMode()){
   if(!localReady())throw Error('Local AI is offline. Start Orbit Local AI on the owner’s computer.');
-  const infer=(task,data)=>process.env.AI_PROVIDER==='ollama'?ollamaInfer({instructions,task,data}):broker.submit({instructions,task,data:compactData(data)},workspaceId());
+  const infer=(task,data)=>aiProvider()==='ollama'?ollamaInfer({instructions,task,data}):broker.submit({instructions,task,data:compactData(data)},workspaceId());
   return search?searchFeed(data,infer):infer(task,data);
  }
  if(!apiKey())throw Error('Configure your own OpenAI API key in Settings.');

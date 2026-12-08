@@ -14,6 +14,10 @@ services:
         value: /var/data/orbit
       - key: PORT
         value: 10000
+      - key: AI_PROVIDER
+        value: local-worker
+      - key: OLLAMA_MODEL
+        value: qwen3:4b
       - key: VAULT_KEY
         sync: false
       - key: STORAGE_GATEWAY_URL
