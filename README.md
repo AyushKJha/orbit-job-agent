@@ -110,7 +110,7 @@ Orbit separates the app from its model provider. **ChatGPT Plus does not include
 | --- | --- | --- |
 | **Ollama on your computer** | Private local inference and a no-paid-model-API workflow. | The model download is large; inference needs your computer awake. Local discovery uses the Arbeitnow public feed, which focuses on Europe. |
 | **Local worker + hosted Orbit** | Let an invited hosted workspace use Ollama on your own computer. | No model API charge, but your computer must remain awake and online. The worker has no Gmail or email-sending access. |
-| **Optional hosted model provider** | Flexible instructions and broader web discovery. | Requires a provider API key and may incur separate usage charges. Orbit does not silently fall back to a paid provider from local mode. |
+| **Optional hosted model provider** | Flexible instructions and broader web discovery. | Off by default. Needs `AI_PROVIDER=openai` and a provider API key, and is billed per use. Orbit does not silently fall back to a paid provider from local mode. |
 
 See [LOCAL_AI.md](LOCAL_AI.md) for Ollama and local-worker setup, including the model download, worker configuration, and supported job feed. See [OPERATIONS.md](OPERATIONS.md) for AI limits and task behavior.
 

@@ -5,7 +5,7 @@ Orbit supports Ollama locally and an outbound-only worker for the public website
 ## Public website + your computer
 
 1. Install Ollama from https://ollama.com/download/windows and download `qwen3:4b` with `ollama pull qwen3:4b` (about 2.5 GB for the model).
-2. Set `AI_PROVIDER=local-worker` and `OLLAMA_MODEL=qwen3:4b` on the Orbit server. Keep its existing CRON_SECRET private. The worker credential is HMAC-SHA256(CRON_SECRET, `orbit-local-inference-worker-v1`), encoded as lowercase hex; the worker receives only that derived credential.
+2. `AI_PROVIDER=local-worker` and `OLLAMA_MODEL=qwen3:4b` are already set in render.yaml, and a hosted Orbit uses local-worker even when AI_PROVIDER is missing. Keep its existing CRON_SECRET private. The worker credential is HMAC-SHA256(CRON_SECRET, `orbit-local-inference-worker-v1`), encoded as lowercase hex; the worker receives only that derived credential.
 3. Store a private JSON file **outside the repository**: `{"url":"https://YOUR-ORBIT-HOST","model":"qwen3:4b","token":"DERIVED_WORKER_TOKEN"}`.
 4. Run `node local-worker.mjs /absolute/path/to/private-worker.json` on the computer running Ollama. The computer must remain awake and online. Ollama listens on loopback only; no port forwarding or public tunnel is needed.
 
@@ -15,7 +15,7 @@ Keep the token private and do not reuse it for another app. Rotating CRON_SECRET
 
 ## Entirely local Orbit
 
-Set `AI_PROVIDER=ollama` and optionally `OLLAMA_MODEL=qwen3:4b`, then start `node server.mjs`. Keep APP_URL unset and open the loopback address. No public website or storage gateway is required for this mode.
+Start `node server.mjs`; without APP_URL it uses Ollama on this computer by default (`AI_PROVIDER=ollama`). Optionally set `OLLAMA_MODEL`. Keep APP_URL unset and open the loopback address. No public website or storage gateway is required for this mode.
 
 ## Job discovery and limitations
 

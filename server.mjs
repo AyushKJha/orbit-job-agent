@@ -13,7 +13,7 @@ import {runDailySearch,searchReadiness} from './scheduler.mjs';
 import {converse} from './chat.mjs';
 import {restoreCloud,flushCloud} from './cloud.mjs';
 import {aiReady} from './agent.mjs';
-import {localMode,localModel,broker,workerAuthorized} from './local-ai.mjs';
+import {aiProvider,localMode,localModel,broker,workerAuthorized} from './local-ai.mjs';
 await restoreCloud();
 const port=Number(process.env.PORT||8765),hosted=Boolean(process.env.APP_URL),origin=process.env.APP_URL?.replace(/\/$/,'')||'http://127.0.0.1:'+port,localToken=crypto.randomBytes(32).toString('hex');
 if(process.env.NODE_ENV==='production'&&(!hosted||!origin.startsWith('https://')||!process.env.VAULT_KEY))throw Error('Production needs an HTTPS APP_URL and a 64-character hexadecimal VAULT_KEY.');
@@ -45,7 +45,7 @@ async function routeAction(route,input,req){
  if(route==='/api/settings')return saveSettings(input);
  if(route==='/api/chat')return startChat(input);
  if(route==='/api/automation'){const s=read();if(typeof input.enabled!=='boolean')throw Error('Choose on or off.');s.settings.dailySearchEnabled=input.enabled;audit(s,'daily_search_toggled',{enabled:input.enabled});return {};}
- if(route==='/api/api-key'){if(typeof input.key!=='string'||!/^sk-[A-Za-z0-9_-]+$/.test(input.key))throw Error('Invalid API key format.');if(!['gpt-6-astra','gpt-6-luna'].includes(input.model))throw Error('Choose an available model.');saveSecrets({apiKey:input.key,model:input.model});return {saved:true};}
+ if(route==='/api/api-key'){if(localMode())throw Error('Paid AI is turned off on this server. Orbit uses free local AI.');if(typeof input.key!=='string'||!/^sk-[A-Za-z0-9_-]+$/.test(input.key))throw Error('Invalid API key format.');if(!['gpt-6-astra','gpt-6-luna'].includes(input.model))throw Error('Choose an available model.');saveSecrets({apiKey:input.key,model:input.model});return {saved:true};}
  if(route==='/api/google-client'){if(mail.connected())throw Error('Disconnect Gmail before replacing the OAuth client.');mail.saveClient(input);return {};}
  if(route==='/api/gmail/connect')return {url:mail.authURL(port)};
  if(route==='/api/gmail/disconnect'){await mail.disconnect(port);return {};}
@@ -78,7 +78,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='POST'&&['/api/auth/login','/api/auth/register'].includes(url.pathname)){if(!hosted)throw Error('Local mode does not require a login.');if(req.headers.origin!==origin)throw Error('Invalid origin.');const ip=req.socket.remoteAddress,rate=loginRates.get(ip);if(rate?.until>Date.now()&&rate.count>=40)throw Error('Too many authentication requests. Try again later.');loginRates.set(ip,{count:(rate?.until>Date.now()?rate.count:0)+1,until:Date.now()+900000});const result=await auth.authenticate(await body(req,4096),url.pathname.endsWith('/register'),ip);await flushCloud();res.setHeader('Set-Cookie',auth.cookie(result.raw,origin.startsWith('https://')));json(res,{user:result.user});return;}
   if(req.method==='POST'&&url.pathname==='/internal/schedule'){const expected=process.env.CRON_SECRET||'',provided=req.headers.authorization||'';if(!expected||!crypto.timingSafeEqual(crypto.createHash('sha256').update(provided).digest(),crypto.createHash('sha256').update('Bearer '+expected).digest())){json(res,{error:'Unauthorized'},401);return;}await tick();await flushCloud();json(res,{ok:true});return;}
   if(req.method==='POST'&&url.pathname.startsWith('/internal/worker/')){
-   if(process.env.AI_PROVIDER!=='local-worker'||!workerAuthorized(req.headers.authorization)){json(res,{error:'Unauthorized'},401);return;}
+   if(aiProvider()!=='local-worker'||!workerAuthorized(req.headers.authorization)){json(res,{error:'Unauthorized'},401);return;}
    const input=await body(req,200000);
    if(url.pathname==='/internal/worker/heartbeat'){broker.heartbeat(input.model);json(res,{ok:true});return;}
    if(url.pathname==='/internal/worker/poll'){json(res,{job:broker.claim()});return;}
